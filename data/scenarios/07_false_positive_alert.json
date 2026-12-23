@@ -1,0 +1,79 @@
+{
+  "scenario_id": "false_positive_alert",
+  "name": "Noisy Threshold Alert (Benign Load)",
+  "description": "Paging alert fired for elevated batch CPU during a scheduled weekly smoke-test drill; all service SLIs and error rates remained normal.",
+  "suggested_category": "auto_detect",
+  "severity": "medium",
+  "signal": {
+    "title": "Transient CPU alert on analytics_batch_runner",
+    "summary": "Static alert rule fired for 2 minutes during scheduled synthetic drill; no customer impact reported.",
+    "scheduled_window": true,
+    "synthetic_probe": true
+  },
+  "metrics": {
+    "window_start": "2026-12-22T10:00:00Z",
+    "series": [
+      {
+        "name": "batch_cpu_pct",
+        "service": "analytics_batch_runner",
+        "unit": "%",
+        "anomaly_timestamp": "2026-12-22T10:02:00Z",
+        "baseline_timestamps": ["09:30", "09:36", "09:42", "09:48", "09:54"],
+        "incident_timestamps": ["10:00", "10:06", "10:12", "10:18", "10:24"],
+        "baseline": [48.2, 52.5, 49.8, 54.1, 51.0],
+        "incident_window": [53.4, 55.1, 51.8, 50.9, 52.2]
+      },
+      {
+        "name": "job_error_rate_pct",
+        "service": "analytics_batch_runner",
+        "unit": "%",
+        "anomaly_timestamp": "2026-12-22T10:02:00Z",
+        "baseline_timestamps": ["09:30", "09:36", "09:42", "09:48", "09:54"],
+        "incident_timestamps": ["10:00", "10:06", "10:12", "10:18", "10:24"],
+        "baseline": [0.1, 0.2, 0.1, 0.1, 0.2],
+        "incident_window": [0.1, 0.2, 0.1, 0.1, 0.1]
+      }
+    ]
+  },
+  "logs": [
+    {
+      "timestamp": "2026-12-22T10:01:05Z",
+      "service": "analytics_batch_runner",
+      "level": "INFO",
+      "message": "Scheduled synthetic drill completed cleanly; all checks passed with no errors."
+    },
+    {
+      "timestamp": "2026-12-22T10:08:00Z",
+      "service": "analytics_batch_runner",
+      "level": "INFO",
+      "message": "Service healthy; throughput and SLA latency within normal operating baseline."
+    }
+  ],
+  "tickets": [
+    {
+      "ticket_id": "MNT-102",
+      "created_at": "2026-12-22T09:00:00Z",
+      "title": "Scheduled weekly observability drill",
+      "body": "Planned dry run smoke test alert drill from 10:00-10:30 UTC. Systems expected healthy."
+    }
+  ],
+  "schemas": [
+    {
+      "entity": "batch_metrics",
+      "previous_version": "v1.2",
+      "current_version": "v1.2",
+      "changed_at": "2026-11-28T09:00:00Z",
+      "change_summary": "No breaking change; schema version unchanged."
+    }
+  ],
+  "service_topology": {
+    "snapshot_at": "2026-12-22T10:00:00Z",
+    "nodes": [
+      {"id": "analytics_batch_runner", "label": "Analytics Batch Runner", "type": "pipeline", "tier": "processing"},
+      {"id": "metrics_exporter", "label": "Metrics Exporter", "type": "observability", "tier": "monitoring"}
+    ],
+    "edges": [
+      {"source": "analytics_batch_runner", "target": "metrics_exporter", "relation": "emits_metrics"}
+    ]
+  }
+}

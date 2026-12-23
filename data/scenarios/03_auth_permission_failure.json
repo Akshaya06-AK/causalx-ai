@@ -1,0 +1,80 @@
+{
+  "scenario_id": "auth_permission_failure",
+  "name": "IAM Secret Rotation & 403 Outage",
+  "description": "Warehouse sync jobs began failing with HTTP 403 immediately after a scheduled IAM policy update and secret rotation.",
+  "suggested_category": "security_iam",
+  "severity": "critical",
+  "signal": {
+    "title": "Spike in HTTP 403 AccessDenied on warehouse_sync_worker",
+    "summary": "Sync failure rate jumped from 0.2% to 98.5% across object-storage landing bucket reads."
+  },
+  "metrics": {
+    "window_start": "2026-12-22T06:30:00Z",
+    "series": [
+      {
+        "name": "auth_error_rate_pct",
+        "service": "warehouse_sync_worker",
+        "unit": "%",
+        "anomaly_timestamp": "2026-12-22T06:32:00Z",
+        "baseline_timestamps": ["06:00", "06:06", "06:12", "06:18", "06:24"],
+        "incident_timestamps": ["06:30", "06:36", "06:42", "06:48", "06:54"],
+        "baseline": [0.1, 0.2, 0.1, 0.0, 0.2],
+        "incident_window": [91.4, 98.2, 99.1, 98.8, 99.4]
+      }
+    ]
+  },
+  "auth_audit": [
+    {
+      "timestamp": "2026-12-22T06:28:12Z",
+      "principal": "iam_policy_controller",
+      "action": "UpdateRolePolicy",
+      "outcome": "DENIED_SCOPE_REMOVED",
+      "details": "Policy v14 removed s3:GetObject permission from role 'warehouse-sync-role' on prefix 'raw/shipments/*'."
+    },
+    {
+      "timestamp": "2026-12-22T06:30:04Z",
+      "principal": "warehouse_sync_worker",
+      "action": "s3:GetObject",
+      "outcome": "DENIED",
+      "details": "AccessDenied (HTTP 403): role 'warehouse-sync-role' lacks required permission s3:GetObject."
+    }
+  ],
+  "logs": [
+    {
+      "timestamp": "2026-12-22T06:30:05Z",
+      "service": "warehouse_sync_worker",
+      "level": "CRITICAL",
+      "message": "HTTP 403 Forbidden: AccessDenied while reading raw/shipments/2026-12-22. Token header Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW5jIn0.fakesig rejected by IAM policy."
+    },
+    {
+      "timestamp": "2026-12-22T06:35:19Z",
+      "service": "analytics_warehouse",
+      "level": "ERROR",
+      "message": "No new upstream parquet files loaded in scheduled batch due to authorization denied upstream."
+    }
+  ],
+  "configs": [
+    {
+      "service": "iam_policy_controller",
+      "key": "warehouse_sync_iam_policy_version",
+      "old_value": "v13",
+      "new_value": "v14",
+      "changed_at": "2026-12-22T06:28:00Z",
+      "change_id": "IAM-409"
+    }
+  ],
+  "service_topology": {
+    "snapshot_at": "2026-12-22T06:20:00Z",
+    "nodes": [
+      {"id": "iam_policy_controller", "label": "IAM Policy Plane", "type": "security", "tier": "control"},
+      {"id": "warehouse_sync_worker", "label": "Warehouse Sync Worker", "type": "pipeline", "tier": "ingestion"},
+      {"id": "analytics_warehouse", "label": "Analytics Warehouse", "type": "warehouse", "tier": "storage"},
+      {"id": "ops_kpi_api", "label": "Ops KPI Service", "type": "service", "tier": "consumer"}
+    ],
+    "edges": [
+      {"source": "iam_policy_controller", "target": "warehouse_sync_worker", "relation": "authorizes"},
+      {"source": "warehouse_sync_worker", "target": "analytics_warehouse", "relation": "loads"},
+      {"source": "analytics_warehouse", "target": "ops_kpi_api", "relation": "serves"}
+    ]
+  }
+}

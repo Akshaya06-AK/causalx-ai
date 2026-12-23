@@ -1,0 +1,88 @@
+{
+  "scenario_id": "source_data_corruption",
+  "name": "Upstream Sensor Payload Corruption",
+  "description": "Cold-chain IoT temperature aggregator began emitting impossible negative sentinel values (-9999C) and malformed UTF-8 strings from regional edge gateway.",
+  "suggested_category": "source_data",
+  "severity": "high",
+  "signal": {
+    "title": "Out-of-range temperature anomalies in cold_chain_telemetry",
+    "summary": "Alert triggered on cold-chain breach rate jumping 40x with malformed JSON records in dead-letter queue."
+  },
+  "metrics": {
+    "window_start": "2026-12-22T09:00:00Z",
+    "series": [
+      {
+        "name": "invalid_record_pct",
+        "service": "cold_chain_ingest",
+        "unit": "%",
+        "anomaly_timestamp": "2026-12-22T09:04:00Z",
+        "baseline_timestamps": ["08:30", "08:36", "08:42", "08:48", "08:54"],
+        "incident_timestamps": ["09:00", "09:06", "09:12", "09:18", "09:24"],
+        "baseline": [0.1, 0.2, 0.1, 0.1, 0.2],
+        "incident_window": [11.5, 19.2, 23.8, 22.4, 24.1]
+      },
+      {
+        "name": "dlq_message_rate",
+        "service": "cold_chain_ingest",
+        "unit": "msg/m",
+        "anomaly_timestamp": "2026-12-22T09:05:00Z",
+        "baseline_timestamps": ["08:30", "08:36", "08:42", "08:48", "08:54"],
+        "incident_timestamps": ["09:00", "09:06", "09:12", "09:18", "09:24"],
+        "baseline": [2, 1, 2, 1, 3],
+        "incident_window": [88, 164, 210, 198, 215]
+      }
+    ]
+  },
+  "data_quality": [
+    {
+      "dataset": "cold_chain_telemetry",
+      "profiled_at": "2026-12-22T09:06:00Z",
+      "summary": "Data quality scan detected corrupt sentinel values (-9999.0), negative out_of_range timestamps, and UTF-8 mojibake/checksum mismatch in 22.4% of rows from hub-south-04.",
+      "metrics": {"corrupt_record_pct": 22.4, "checksum_failures": 1420, "sentinel_value_count": 982}
+    }
+  ],
+  "logs": [
+    {
+      "timestamp": "2026-12-22T09:02:14Z",
+      "service": "edge_sensor_feed",
+      "level": "ERROR",
+      "message": "Upstream batch checksum mismatch from hub-south-04: malformed JSON payload and unicode decode error."
+    },
+    {
+      "timestamp": "2026-12-22T09:04:31Z",
+      "service": "cold_chain_ingest",
+      "level": "ERROR",
+      "message": "Routed poison/bad record batch to dead letter queue after parse failed on non-UTF-8 bytes."
+    }
+  ],
+  "commits": [
+    {
+      "commit_id": "none-recent",
+      "service": "cold_chain_ingest",
+      "timestamp": "2026-12-12T10:00:00Z",
+      "author": "platform-team",
+      "message": "Routine dependency patch; no transformation logic modified."
+    }
+  ],
+  "schemas": [
+    {
+      "entity": "cold_chain_telemetry",
+      "previous_version": "v2.0",
+      "current_version": "v2.0",
+      "changed_at": "2026-12-05T08:00:00Z",
+      "change_summary": "No breaking change; schema contract unchanged at v2.0."
+    }
+  ],
+  "service_topology": {
+    "snapshot_at": "2026-12-22T09:00:00Z",
+    "nodes": [
+      {"id": "edge_sensor_feed", "label": "Hub Edge Sensor Feed", "type": "producer", "tier": "edge"},
+      {"id": "cold_chain_ingest", "label": "Cold-Chain Ingest", "type": "ingestion", "tier": "ingestion"},
+      {"id": "spoilage_alert_engine", "label": "Spoilage Alert Engine", "type": "service", "tier": "analytics"}
+    ],
+    "edges": [
+      {"source": "edge_sensor_feed", "target": "cold_chain_ingest", "relation": "streams_to"},
+      {"source": "cold_chain_ingest", "target": "spoilage_alert_engine", "relation": "feeds"}
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "scenario_id": "infra_config_change",
+  "name": "DB Connection Pool Misconfiguration",
+  "description": "Order fulfillment API p95 latency jumped from 140ms to 4.8s with cascading timeouts after a Kubernetes environment config rollout.",
+  "suggested_category": "infrastructure",
+  "severity": "critical",
+  "signal": {
+    "title": "Latency & timeout surge on fulfillment_api",
+    "summary": "p95 latency rose 34x and request timeouts breached SLO across all fulfillment pods."
+  },
+  "metrics": {
+    "window_start": "2026-12-22T08:10:00Z",
+    "series": [
+      {
+        "name": "p95_latency_ms",
+        "service": "fulfillment_api",
+        "unit": "ms",
+        "anomaly_timestamp": "2026-12-22T08:12:00Z",
+        "baseline_timestamps": ["07:45", "07:50", "07:55", "08:00", "08:05"],
+        "incident_timestamps": ["08:10", "08:15", "08:20", "08:25", "08:30"],
+        "baseline": [132, 141, 138, 145, 139],
+        "incident_window": [1820, 3490, 4620, 4880, 4710]
+      },
+      {
+        "name": "pool_wait_timeout_count",
+        "service": "fulfillment_api",
+        "unit": "req",
+        "anomaly_timestamp": "2026-12-22T08:11:00Z",
+        "baseline_timestamps": ["07:45", "07:50", "07:55", "08:00", "08:05"],
+        "incident_timestamps": ["08:10", "08:15", "08:20", "08:25", "08:30"],
+        "baseline": [0, 0, 1, 0, 0],
+        "incident_window": [42, 118, 205, 224, 198]
+      }
+    ]
+  },
+  "configs": [
+    {
+      "service": "fulfillment_api",
+      "key": "db_connection_pool_size",
+      "old_value": "40",
+      "new_value": "4",
+      "changed_at": "2026-12-22T08:08:00Z",
+      "change_id": "CFG-2219",
+      "note": "Accidental override in production values.yaml during cost tuning."
+    }
+  ],
+  "logs": [
+    {
+      "timestamp": "2026-12-22T08:10:42Z",
+      "service": "fulfillment_api",
+      "level": "ERROR",
+      "message": "Connection pool exhausted (max_connections=4, active=4, waiting=96); request timeout after 4500ms."
+    },
+    {
+      "timestamp": "2026-12-22T08:12:55Z",
+      "service": "dispatch_router",
+      "level": "ERROR",
+      "message": "Upstream timeout calling fulfillment_api; readiness probe degraded on 3/6 replicas."
+    }
+  ],
+  "commits": [
+    {
+      "commit_id": "4f8d2219ab",
+      "service": "fulfillment_api",
+      "timestamp": "2026-12-22T08:06:00Z",
+      "author": "infra-bot",
+      "message": "Update runtime memory and pool_size env chart values for prod cluster."
+    }
+  ],
+  "service_topology": {
+    "snapshot_at": "2026-12-22T08:00:00Z",
+    "nodes": [
+      {"id": "fulfillment_api", "label": "Fulfillment API", "type": "service", "tier": "core"},
+      {"id": "postgres_primary", "label": "Postgres Primary DB", "type": "database", "tier": "storage"},
+      {"id": "dispatch_router", "label": "Dispatch Router", "type": "service", "tier": "consumer"},
+      {"id": "checkout_web", "label": "Checkout Gateway", "type": "gateway", "tier": "edge"}
+    ],
+    "edges": [
+      {"source": "fulfillment_api", "target": "dispatch_router", "relation": "serves"},
+      {"source": "dispatch_router", "target": "checkout_web", "relation": "responds_to"},
+      {"source": "postgres_primary", "target": "fulfillment_api", "relation": "backs"}
+    ]
+  }
+}

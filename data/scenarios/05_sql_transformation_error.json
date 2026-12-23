@@ -1,0 +1,90 @@
+{
+  "scenario_id": "sql_transformation_error",
+  "name": "SQL Join Fan-Out Revenue Inflation",
+  "description": "Nightly dbt revenue mart completed successfully with green status, yet finance noticed reported daily freight revenue doubled after a model merge.",
+  "suggested_category": "analytics_sql",
+  "severity": "high",
+  "signal": {
+    "title": "Silent revenue doubling in mart_daily_freight_revenue",
+    "summary": "dbt run reported exit_code=0, yet total_revenue_usd jumped +98% overnight with unchanged order volume."
+  },
+  "metrics": {
+    "window_start": "2026-12-22T03:00:00Z",
+    "series": [
+      {
+        "name": "reported_revenue_usd_k",
+        "service": "mart_daily_freight_revenue",
+        "unit": "kUSD",
+        "anomaly_timestamp": "2026-12-22T03:18:00Z",
+        "baseline_timestamps": ["Dec17", "Dec18", "Dec19", "Dec20", "Dec21"],
+        "incident_timestamps": ["Dec22-03", "Dec22-04", "Dec22-05"],
+        "baseline": [412, 428, 419, 425, 421],
+        "incident_window": [831, 842, 839]
+      },
+      {
+        "name": "source_order_count_k",
+        "service": "orders_raw",
+        "unit": "k",
+        "anomaly_timestamp": "2026-12-22T03:18:00Z",
+        "baseline_timestamps": ["Dec17", "Dec18", "Dec19", "Dec20", "Dec21"],
+        "incident_timestamps": ["Dec22-03", "Dec22-04", "Dec22-05"],
+        "baseline": [18.1, 18.4, 18.2, 18.3, 18.2],
+        "incident_window": [18.3, 18.4, 18.2]
+      }
+    ]
+  },
+  "commits": [
+    {
+      "commit_id": "c72e91f003",
+      "service": "dbt_revenue_model",
+      "timestamp": "2026-12-22T02:45:00Z",
+      "author": "analytics-eng",
+      "message": "SQL refactor: changed LEFT JOIN on shipment_legs from leg_seq=1 filter to unfiltered join without DISTINCT aggregation, causing join fanout."
+    }
+  ],
+  "data_quality": [
+    {
+      "dataset": "mart_daily_freight_revenue",
+      "profiled_at": "2026-12-22T03:24:00Z",
+      "summary": "Reconciliation check detected duplicate order_id rows (row_count_inflation 1.98x) and sum_drift +98.4% versus immutable ledger.",
+      "metrics": {"duplicate_key_ratio": 0.495, "row_count_multiplier": 1.98, "revenue_drift_pct": 98.4}
+    }
+  ],
+  "logs": [
+    {
+      "timestamp": "2026-12-22T03:15:02Z",
+      "service": "dbt_revenue_model",
+      "level": "INFO",
+      "message": "dbt model run mart_daily_freight_revenue finished OK in 44.2s (exit_code=0)."
+    },
+    {
+      "timestamp": "2026-12-22T03:25:10Z",
+      "service": "reconciliation_checker",
+      "level": "WARN",
+      "message": "SQL reconciliation mismatch: mart_daily_freight_revenue has duplicate key fan-out (row count mismatch vs source_orders)."
+    }
+  ],
+  "schemas": [
+    {
+      "entity": "shipment_legs",
+      "previous_version": "v4.1",
+      "current_version": "v4.1",
+      "changed_at": "2026-12-01T12:00:00Z",
+      "change_summary": "No breaking schema changes detected in shipment_legs or orders_raw."
+    }
+  ],
+  "service_topology": {
+    "snapshot_at": "2026-12-22T03:00:00Z",
+    "nodes": [
+      {"id": "orders_raw", "label": "Orders Raw Ledger", "type": "storage", "tier": "source"},
+      {"id": "dbt_revenue_model", "label": "dbt Revenue Transform", "type": "pipeline", "tier": "transform"},
+      {"id": "mart_daily_freight_revenue", "label": "Daily Revenue Mart", "type": "warehouse", "tier": "analytics"},
+      {"id": "executive_bi", "label": "Executive Finance BI", "type": "dashboard", "tier": "consumer"}
+    ],
+    "edges": [
+      {"source": "orders_raw", "target": "dbt_revenue_model", "relation": "feeds"},
+      {"source": "dbt_revenue_model", "target": "mart_daily_freight_revenue", "relation": "builds"},
+      {"source": "mart_daily_freight_revenue", "target": "executive_bi", "relation": "powers"}
+    ]
+  }
+}
