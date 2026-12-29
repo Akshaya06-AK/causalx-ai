@@ -278,3 +278,61 @@ export interface ApprovalRecord {
   recorded_only: boolean;
   created_at: string;
 }
+
+export interface AuditLogEntry {
+  id: number;
+  incident_id: string | null;
+  actor: string;
+  action: string;
+  resource: string;
+  mode: string;
+  details: Record<string, unknown>;
+  timestamp: string;
+}
+
+export type AvatarTone = 'blue' | 'mint' | 'lavender' | 'peach' | 'rose';
+
+export interface LocalProfile {
+  displayName: string;
+  email: string;
+  role: string;
+  avatarTone: AvatarTone;
+  historyPageSize: 10 | 20 | 50;
+  compactTables: boolean;
+}
+
+export type UserRole = 'admin' | 'reviewer' | 'demo';
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  job_title: string;
+  is_active: boolean;
+  must_change_password: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AuthSessionResponse {
+  user: AuthUser;
+  csrf_token: string;
+  expires_at: string;
+}
+
+export interface AdminCreateUserPayload {
+  name: string;
+  email: string;
+  role: UserRole;
+  job_title: string;
+  temporary_password: string;
+}
+
+export interface AdminUpdateUserPayload {
+  name?: string;
+  role?: UserRole;
+  job_title?: string;
+  is_active?: boolean;
+}

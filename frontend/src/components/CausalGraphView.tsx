@@ -10,10 +10,10 @@ import {
 import type { GraphPayload } from '../types';
 
 const STATUS_STYLE: Record<string, { bg: string; border: string; text: string; badge: string }> = {
-  origin: { bg: '#fef2f2', border: '#dc2626', text: '#7f1d1d', badge: 'ROOT ORIGIN' },
-  affected: { bg: '#fffbeb', border: '#d97706', text: '#78350f', badge: 'AFFECTED' },
-  degraded: { bg: '#f0f9ff', border: '#0284c7', text: '#0c4a6e', badge: 'DOWNSTREAM' },
-  healthy: { bg: '#f0fdf4', border: '#16a34a', text: '#14532d', badge: 'HEALTHY' },
+  origin: { bg: '#FCECF1', border: '#C85078', text: '#6D1D38', badge: 'ROOT ORIGIN' },
+  affected: { bg: '#FFF2E6', border: '#CC7636', text: '#6E3510', badge: 'AFFECTED' },
+  degraded: { bg: '#EAF3FF', border: '#3977D5', text: '#172B4D', badge: 'DOWNSTREAM' },
+  healthy: { bg: '#E8F7F1', border: '#2D9A72', text: '#166047', badge: 'HEALTHY' },
 };
 
 export const CausalGraphView: React.FC<{ graph: GraphPayload }> = ({ graph }) => {
@@ -86,7 +86,7 @@ export const CausalGraphView: React.FC<{ graph: GraphPayload }> = ({ graph }) =>
                   <div className="text-xs font-semibold leading-tight" style={{ color: st.text }}>
                     {n.label}
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500 mt-1">
+                  <div className="text-[10px] font-mono text-[#526579] mt-1">
                     {evList.length > 0 ? evList.slice(0, 3).join(', ') : 'topology only'}
                   </div>
                 </div>
@@ -94,11 +94,11 @@ export const CausalGraphView: React.FC<{ graph: GraphPayload }> = ({ graph }) =>
             },
             style: {
               background: st.bg,
-              border: `2px solid ${st.border}`,
+              border: `1.5px solid ${st.border}`,
               borderRadius: 10,
               padding: '10px 12px',
               width: 210,
-              boxShadow: '0 2px 6px rgba(11,31,58,0.08)',
+              boxShadow: '0 2px 6px rgba(23,43,77,0.06)',
             },
           });
         });
@@ -112,15 +112,15 @@ export const CausalGraphView: React.FC<{ graph: GraphPayload }> = ({ graph }) =>
         target: e.target,
         label: e.label,
         animated: isProp,
-        labelStyle: { fontSize: 10, fontWeight: 600, fill: isProp ? '#b91c1c' : '#475569' },
-        labelBgStyle: { fill: '#ffffff', fillOpacity: 0.9 },
+        labelStyle: { fontSize: 10, fontWeight: 600, fill: isProp ? '#912C4E' : '#526579' },
+        labelBgStyle: { fill: '#FFFFFF', fillOpacity: 0.94 },
         style: {
-          stroke: isProp ? '#dc2626' : '#64748b',
-          strokeWidth: isProp ? 2.5 : 1.5,
+          stroke: isProp ? '#C85078' : '#94A3B8',
+          strokeWidth: isProp ? 2.2 : 1.5,
         },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isProp ? '#dc2626' : '#64748b',
+          color: isProp ? '#C85078' : '#94A3B8',
         },
       };
     });
@@ -130,16 +130,16 @@ export const CausalGraphView: React.FC<{ graph: GraphPayload }> = ({ graph }) =>
 
   if (!nodes.length) {
     return (
-      <div className="h-[340px] flex items-center justify-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+      <div className="h-[340px] flex items-center justify-center text-sm text-[#526579] bg-[#F3FBF7] rounded-[10px] border border-dashed border-[#D8EAE1]">
         No causal topology graph available for this incident.
       </div>
     );
   }
 
   return (
-    <div className="h-[360px] w-full rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden">
+    <div className="h-[360px] w-full rounded-[10px] border border-[#D8EAE1] bg-[#F3FBF7] overflow-hidden">
       <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.25 }}>
-        <Background color="#cbd5e1" gap={18} />
+        <Background color="#C9E2D6" gap={18} />
         <Controls showInteractive={false} />
       </ReactFlow>
     </div>

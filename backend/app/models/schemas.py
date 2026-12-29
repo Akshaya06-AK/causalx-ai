@@ -276,3 +276,57 @@ class HealthResponse(BaseModel):
     strict_read_only: bool
     redact_sensitive_data: bool
     scenarios_loaded: int
+
+
+UserRole = Literal["admin", "reviewer", "demo"]
+AssignableRole = Literal["admin", "reviewer"]
+
+
+class UserOut(BaseModel):
+    """Public-safe user representation. Never exposes password or password_hash."""
+
+    id: int
+    name: str
+    email: str
+    role: UserRole
+    job_title: str = "Incident Reviewer"
+    is_active: bool
+    must_change_password: bool = False
+    last_login_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class AuthSessionResponse(BaseModel):
+    user: UserOut
+    csrf_token: str
+    expires_at: datetime
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=10, max_length=256)
+
+
+class AdminCreateUserRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=128)
+    email: str = Field(min_length=3, max_length=255)
+    role: AssignableRole = "reviewer"
+    job_title: str = Field(default="Incident Reviewer", max_length=128)
+    temporary_password: str = Field(min_length=10, max_length=256)
+
+
+class AdminUpdateUserRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=128)
+    role: Optional[AssignableRole] = None
+    job_title: Optional[str] = Field(default=None, max_length=128)
+    is_active: Optional[bool] = None
+
+
+class AdminResetPasswordRequest(BaseModel):
+    temporary_password: str = Field(min_length=10, max_length=256)

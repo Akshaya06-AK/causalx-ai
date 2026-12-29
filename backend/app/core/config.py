@@ -52,6 +52,41 @@ class Settings:
 
     uploaded_scenarios_dir: Path = (BASE_DIR / "uploads" / "scenarios").resolve()
 
+    # Session & Authentication Controls (never hardcode production credentials or keys)
+    session_ttl_hours: int = max(1, int(os.getenv("CAUSALX_SESSION_TTL_HOURS", "8")))
+    session_cookie_name: str = os.getenv("CAUSALX_SESSION_COOKIE_NAME", "causalx_session").strip()
+    csrf_cookie_name: str = os.getenv("CAUSALX_CSRF_COOKIE_NAME", "causalx_csrf").strip()
+    session_pepper: str = os.getenv("CAUSALX_SESSION_PEPPER", "").strip()
+    cookie_secure_raw: str = os.getenv("CAUSALX_COOKIE_SECURE", "").strip().lower()
+    bootstrap_admin_name: str = os.getenv("CAUSALX_BOOTSTRAP_ADMIN_NAME", "").strip()
+    bootstrap_admin_email: str = os.getenv("CAUSALX_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
+    bootstrap_admin_password: str = os.getenv("CAUSALX_BOOTSTRAP_ADMIN_PASSWORD", "")
+
+    # Shared read-only demo account (uses real Argon2id + HttpOnly session + CSRF).
+    # Automatically disabled whenever CAUSALX_ENV=production regardless of CAUSALX_ENABLE_DEMO_ACCOUNT.
+    demo_account_enabled_raw: str = os.getenv("CAUSALX_ENABLE_DEMO_ACCOUNT", "true").strip().lower()
+    demo_account_name: str = os.getenv("CAUSALX_DEMO_NAME", "Shared Demo Reviewer").strip()
+    demo_account_email: str = os.getenv("CAUSALX_DEMO_EMAIL", "demo@causalx.ai").strip().lower()
+    demo_account_password: str = os.getenv("CAUSALX_DEMO_PASSWORD", "CausalXDemo@2026")
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.strip().lower() == "production"
+
+    @property
+    def demo_account_enabled(self) -> bool:
+        if self.is_production:
+            return False
+        return self.demo_account_enabled_raw in {"true", "1", "yes"}
+
+    @property
+    def cookie_secure(self) -> bool:
+        if self.cookie_secure_raw in {"true", "1", "yes"}:
+            return True
+        if self.cookie_secure_raw in {"false", "0", "no"}:
+            return False
+        return self.env.lower() == "production"
+
     @property
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.cors_origins_raw.split(",") if o.strip()]

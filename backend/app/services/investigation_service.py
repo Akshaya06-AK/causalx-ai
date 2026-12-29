@@ -92,7 +92,7 @@ def _build_minimal_dataset_from_incident(inc: IncidentRecord) -> Dict[str, Any]:
     }
 
 
-def create_incident(db: Session, req: IncidentCreateRequest) -> IncidentRecord:
+def create_incident(db: Session, req: IncidentCreateRequest, *, actor: str = "user") -> IncidentRecord:
     settings = get_settings()
     if req.scenario_id and not load_scenario(req.scenario_id):
         raise ValueError(f"Scenario '{req.scenario_id}' not found.")
@@ -117,7 +117,7 @@ def create_incident(db: Session, req: IncidentCreateRequest) -> IncidentRecord:
     write_audit_log(
         db,
         incident_id=incident_id,
-        actor="user",
+        actor=actor,
         action="incident_created",
         resource=f"incidents/{incident_id}",
         mode="internal_db",

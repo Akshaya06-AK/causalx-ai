@@ -13,19 +13,59 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.core.auth import hash_password  # noqa: E402
 from app.core.security import redact_and_sanitize_text  # noqa: E402
-from app.db.database import init_db  # noqa: E402
+from app.db.database import SessionLocal, init_db  # noqa: E402
+from app.db.orm import UserRecord  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.scenario_loader import load_scenario  # noqa: E402
 from app.tools.evidence_tools import LogsAdapter  # noqa: E402
 from app.tools.read_only_base import ReadOnlyViolationError  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def client():
     init_db()
+    test_email = "pytest-runner@causalx.local"
+    test_password = "Pytest-Runner-Temp-Pass!2026"
+    with SessionLocal() as db:
+        existing = db.scalar(select(UserRecord).where(UserRecord.email == test_email))
+        if not existing:
+            db.add(
+                UserRecord(
+                    name="Pytest Runner Admin",
+                    email=test_email,
+                    password_hash=hash_password(test_password),
+                    role="admin",
+                    job_title="Test Harness",
+                    is_active=True,
+                    must_change_password=False,
+                )
+            )
+            db.commit()
+        else:
+            existing.password_hash = hash_password(test_password)
+            existing.is_active = True
+            existing.role = "admin"
+            db.commit()
+
     with TestClient(app) as c:
-        yield c
+        login_res = c.post(
+            "/api/auth/login",
+            json={"email": test_email, "password": test_password},
+        )
+        assert login_res.status_code == 200, login_res.text
+        csrf = login_res.json()["csrf_token"]
+        c.headers.update({"X-CSRF-Token": csrf})
+        try:
+            yield c
+        finally:
+            with SessionLocal() as db:
+                u = db.scalar(select(UserRecord).where(UserRecord.email == test_email))
+                if u:
+                    db.delete(u)
+                    db.commit()
 
 
 EXPECTED_SCENARIOS = [

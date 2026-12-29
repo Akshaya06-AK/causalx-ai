@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Upload, FileJson, ShieldCheck } from 'lucide-react';
+import { FileJson, Play, PlusCircle, ShieldCheck, Upload } from 'lucide-react';
 import { api } from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
 import type { ScenarioSummary, SeverityLevel } from '../types';
+import { PageHeader } from '../components/PageHeader';
 
 export const NewInvestigationPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isDemo = user?.role === 'demo';
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>('');
   const [title, setTitle] = useState('');
@@ -17,12 +21,15 @@ export const NewInvestigationPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.listScenarios().then((list) => {
-      setScenarios(list);
-      if (list.length > 0 && !selectedScenarioId) {
-        applyScenario(list[0]);
-      }
-    }).catch((e) => setError(e instanceof Error ? e.message : 'Failed to load scenarios'));
+    api
+      .listScenarios()
+      .then((list) => {
+        setScenarios(list);
+        if (list.length > 0 && !selectedScenarioId) {
+          applyScenario(list[0]);
+        }
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load scenarios'));
   }, []);
 
   const applyScenario = (sc: ScenarioSummary) => {
@@ -74,162 +81,205 @@ export const NewInvestigationPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-[#0b1f3a]">New Incident Investigation</h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Submit an abnormal platform signal and bind a read-only evidence dataset (or upload a brand-new JSON scenario without modifying agent code).
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="New Incident Investigation"
+        subtitle="Submit an abnormal platform signal and bind a read-only evidence dataset (or upload a brand-new JSON scenario without modifying agent code)."
+        icon={<PlusCircle className="h-5 w-5" />}
+      />
 
+      {isDemo && (
+        <div className="rounded-[10px] border border-[#EEDBA3] bg-[#FFF7DF] px-4 py-2.5 text-xs text-[#7E5C10]">
+          <span className="font-bold">Shared Demo Account (Read-Only):</span> Uploading datasets and starting new investigations require a personal reviewer or admin account.
+        </div>
+      )}
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+        <div className="rounded-[10px] border border-[#F0C6D4] bg-[#FCECF1] px-4 py-3 text-sm text-[#912C4E]">
+          {error}
+        </div>
       )}
       {uploadedInfo && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{uploadedInfo}</div>
+        <div className="rounded-[10px] border border-[#BFE4D4] bg-[#FFFFFF] px-4 py-3 text-sm text-[#166047] shadow-sm">
+          {uploadedInfo}
+        </div>
       )}
 
-      <form onSubmit={handleSubmit} className="panel-card p-6 space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <form onSubmit={handleSubmit} className="lg:col-span-2 panel-card p-5 flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-bold text-[#172B4D] uppercase tracking-wider mb-1.5">
+                Select Evidence Dataset
+              </label>
+              <select
+                value={selectedScenarioId}
+                onChange={(e) => {
+                  const sid = e.target.value;
+                  setSelectedScenarioId(sid);
+                  const match = scenarios.find((s) => s.scenario_id === sid);
+                  if (match) applyScenario(match);
+                }}
+                className="control-input h-9 w-full px-3 text-sm"
+              >
+                <option value="">(Ad-hoc minimal signal — no dataset)</option>
+                {scenarios.map((s) => (
+                  <option key={s.scenario_id} value={s.scenario_id}>
+                    {s.name} {s.is_custom ? '[uploaded]' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-[#172B4D] uppercase tracking-wider mb-1.5">
+                Upload Custom Evidence JSON
+              </label>
+              <label
+                className={`h-9 flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#B7A4EB] bg-[#F1ECFF]/65 px-3 text-xs font-semibold text-[#4E3299] transition-colors ${
+                  isDemo ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#F1ECFF] cursor-pointer'
+                }`}
+              >
+                <Upload className="h-4 w-4 shrink-0" />
+                <span className="truncate">Upload .json Scenario Bundle</span>
+                <input type="file" accept=".json,application/json" disabled={isDemo} onChange={handleUpload} className="hidden" />
+              </label>
+            </div>
+          </div>
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Select Evidence Dataset
+            <label className="block text-[11px] font-bold text-[#172B4D] uppercase tracking-wider mb-1.5">
+              Incident Signal Title
             </label>
-            <select
-              value={selectedScenarioId}
-              onChange={(e) => {
-                const sid = e.target.value;
-                setSelectedScenarioId(sid);
-                const match = scenarios.find((s) => s.scenario_id === sid);
-                if (match) applyScenario(match);
-              }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              placeholder="e.g., Silent null spike in billing_mart.weight_kg"
+              className="control-input h-9 w-full px-3 text-sm placeholder:text-[#94A3B8]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-[#172B4D] uppercase tracking-wider mb-1.5">
+              Incident Description / Abnormal Signal Details
+            </label>
+            <textarea
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              placeholder="Describe what anomaly or alert was observed..."
+              className="control-input w-full px-3 py-2.5 text-sm placeholder:text-[#94A3B8] resize-y"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-bold text-[#172B4D] uppercase tracking-wider mb-1.5">
+                Incident Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="control-input h-9 w-full px-3 text-sm"
+              >
+                <option value="auto_detect">Auto-Detect Domain</option>
+                <option value="data_pipeline">Data Pipeline / Schema</option>
+                <option value="api_gateway">API / Rate Limiting</option>
+                <option value="security_iam">Auth / IAM Permissions</option>
+                <option value="infrastructure">Infrastructure / Config</option>
+                <option value="analytics_sql">SQL / Transformation</option>
+                <option value="source_data">Source Data Quality</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#172B4D] uppercase tracking-wider mb-1.5">
+                Declared Severity
+              </label>
+              <select
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value as SeverityLevel)}
+                className="control-input h-9 w-full px-3 text-sm"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-auto flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t border-[#D8EAE1]">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="h-9 rounded-lg border border-[#D8EAE1] bg-[#F3FBF7] px-4 text-xs font-semibold text-[#526579] hover:bg-[#DFF2EA] hover:text-[#172B4D] transition-colors cursor-pointer"
             >
-              <option value="">(Ad-hoc minimal signal — no dataset)</option>
-              {scenarios.map((s) => (
-                <option key={s.scenario_id} value={s.scenario_id}>
-                  {s.name} {s.is_custom ? '[uploaded]' : ''}
-                </option>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || isDemo}
+              className="h-9 inline-flex items-center gap-2 rounded-lg bg-[#3977D5] px-5 text-xs font-semibold text-white hover:bg-[#2F66BC] shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {submitting ? 'Launching Agents...' : 'Start Autonomous Investigation'}
+            </button>
+          </div>
+        </form>
+
+        <div className="flex flex-col gap-4">
+          <div className="panel-card p-5 space-y-2.5 border-l-4 border-l-[#2D9A72]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#166047] flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              Read-Only Investigation Safeguards
+            </h2>
+            <p className="text-xs text-[#526579] leading-relaxed">
+              All uploaded datasets are inspected strictly through{' '}
+              <span className="font-mono font-semibold text-[#172B4D]">read_only</span> adapters with
+              automated credential masking and prompt-injection neutralization.
+            </p>
+            <div className="panel-soft p-3 text-[11.5px] text-[#526579] space-y-1">
+              <div>• No shell execution against targets</div>
+              <div>• No production database writes</div>
+              <div>• Human approval required before action</div>
+            </div>
+          </div>
+
+          <div className="panel-card p-5 space-y-2.5 flex-1">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#172B4D] flex items-center gap-2">
+              <FileJson className="h-4 w-4 text-[#B88B22] shrink-0" />
+              Custom Dataset Schema Tip
+            </h2>
+            <p className="text-xs text-[#526579] leading-relaxed">
+              Any uploaded JSON containing{' '}
+              <code className="font-mono bg-[#F3FBF7] border border-[#D8EAE1] px-1 rounded text-[#172B4D]">
+                scenario_id
+              </code>{' '}
+              plus optional source arrays is investigated autonomously without code changes:
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {[
+                'metrics',
+                'logs',
+                'schemas',
+                'configs',
+                'commits',
+                'data_quality',
+                'auth_audit',
+                'service_topology',
+              ].map((key) => (
+                <span
+                  key={key}
+                  className="rounded-md bg-[#FFF7DF] border border-[#EEDBA3] px-1.5 py-0.5 text-[10.5px] font-mono text-[#7E5C10]"
+                >
+                  {key}
+                </span>
               ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Upload Custom Evidence JSON
-            </label>
-            <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-cyan-500 bg-cyan-50/40 px-3 py-2 text-xs font-semibold text-cyan-800 hover:bg-cyan-50 cursor-pointer">
-              <Upload className="h-4 w-4" />
-              <span>Upload .json Scenario Bundle</span>
-              <input type="file" accept=".json,application/json" onChange={handleUpload} className="hidden" />
-            </label>
+            </div>
           </div>
         </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-            Incident Signal Title
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            placeholder="e.g., Silent null spike in billing_mart.weight_kg"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-            Incident Description / Abnormal Signal Details
-          </label>
-          <textarea
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            placeholder="Describe what anomaly or alert was observed..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Incident Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
-            >
-              <option value="auto_detect">Auto-Detect Domain</option>
-              <option value="data_pipeline">Data Pipeline / Schema</option>
-              <option value="api_gateway">API / Rate Limiting</option>
-              <option value="security_iam">Auth / IAM Permissions</option>
-              <option value="infrastructure">Infrastructure / Config</option>
-              <option value="analytics_sql">SQL / Transformation</option>
-              <option value="source_data">Source Data Quality</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
-              Declared Severity
-            </label>
-            <select
-              value={severity}
-              onChange={(e) => setSeverity(e.target.value as SeverityLevel)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5 flex items-start gap-2.5 text-xs text-slate-600">
-          <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-          <div>
-            All uploaded datasets are inspected strictly through <span className="font-mono font-semibold">read_only</span> adapters
-            with automated credential masking and prompt-injection neutralization.
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0b1f3a] px-5 py-2 text-sm font-semibold text-white hover:bg-[#112d52] disabled:opacity-50 cursor-pointer"
-          >
-            <Play className="h-4 w-4 text-cyan-300" />
-            {submitting ? 'Launching Agents...' : 'Start Autonomous Investigation'}
-          </button>
-        </div>
-      </form>
-
-      <div className="panel-card p-5">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 mb-2">
-          <FileJson className="h-4 w-4 text-cyan-700" />
-          Custom Dataset Schema Tip
-        </h2>
-        <p className="text-xs text-slate-600 leading-relaxed">
-          Any uploaded JSON containing <code className="font-mono bg-slate-100 px-1 rounded">scenario_id</code>, optional{' '}
-          <code className="font-mono bg-slate-100 px-1 rounded">metrics</code>, <code className="font-mono bg-slate-100 px-1 rounded">logs</code>,{' '}
-          <code className="font-mono bg-slate-100 px-1 rounded">schemas</code>, <code className="font-mono bg-slate-100 px-1 rounded">configs</code>,{' '}
-          <code className="font-mono bg-slate-100 px-1 rounded">commits</code>, <code className="font-mono bg-slate-100 px-1 rounded">data_quality</code>,{' '}
-          <code className="font-mono bg-slate-100 px-1 rounded">auth_audit</code>, and <code className="font-mono bg-slate-100 px-1 rounded">service_topology</code>{' '}
-          is investigated autonomously without code changes.
-        </p>
       </div>
     </div>
   );

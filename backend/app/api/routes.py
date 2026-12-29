@@ -18,6 +18,7 @@ from fastapi import (
 from sqlalchemy import asc, desc, select
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_auth, require_write_access
 from app.core.config import get_settings
 from app.core.security import validate_identifier
 from app.db.database import get_db
@@ -27,6 +28,7 @@ from app.db.orm import (
     AuditLogRecord,
     EvidenceRecord,
     IncidentRecord,
+    UserRecord,
 )
 from app.models.schemas import (
     AgentEventOut,
@@ -55,7 +57,12 @@ from app.services.investigation_service import (
 from app.services.report_service import build_json_report, build_pdf_report
 from app.services.scenario_loader import list_scenarios, load_scenario, save_custom_scenario
 
-router = APIRouter(prefix="/api", tags=["CausalX AI"])
+public_router = APIRouter(prefix="/api", tags=["CausalX AI Health"])
+router = APIRouter(
+    prefix="/api",
+    tags=["CausalX AI"],
+    dependencies=[Depends(require_auth)],
+)
 
 
 def _get_incident_or_404(db: Session, incident_id: str) -> IncidentRecord:
@@ -69,7 +76,7 @@ def _get_incident_or_404(db: Session, incident_id: str) -> IncidentRecord:
     return inc
 
 
-@router.get("/health", response_model=HealthResponse, summary="Health & safety mode check")
+@public_router.get("/health", response_model=HealthResponse, summary="Health & safety mode check")
 def health_check() -> HealthResponse:
     settings = get_settings()
     return HealthResponse(
@@ -100,7 +107,10 @@ def get_scenario_detail(scenario_id: str) -> Dict[str, Any]:
 
 
 @router.post("/scenarios/upload", response_model=ScenarioSummary, status_code=201, summary="Upload a new incident evidence dataset JSON")
-async def upload_scenario(file: UploadFile = File(...)) -> ScenarioSummary:
+async def upload_scenario(
+    file: UploadFile = File(...),
+    _user: UserRecord = Depends(require_write_access),
+) -> ScenarioSummary:
     if not file.filename or not file.filename.lower().endswith(".json"):
         raise HTTPException(status_code=400, detail="Only .json evidence datasets are accepted.")
     raw = await file.read()
@@ -119,9 +129,13 @@ async def upload_scenario(file: UploadFile = File(...)) -> ScenarioSummary:
 
 
 @router.post("/incidents", response_model=IncidentSummary, status_code=status.HTTP_201_CREATED, summary="Create a new incident record")
-def create_incident_endpoint(req: IncidentCreateRequest, db: Session = Depends(get_db)) -> IncidentSummary:
+def create_incident_endpoint(
+    req: IncidentCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: UserRecord = Depends(require_write_access),
+) -> IncidentSummary:
     try:
-        inc = create_incident(db, req)
+        inc = create_incident(db, req, actor=current_user.email)
         return IncidentSummary.model_validate(inc, from_attributes=True)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -145,6 +159,7 @@ def start_investigation_endpoint(
     background_tasks: BackgroundTasks,
     sync: bool = False,
     db: Session = Depends(get_db),
+    _user: UserRecord = Depends(require_write_access),
 ) -> Dict[str, Any]:
     inc = _get_incident_or_404(db, incident_id)
     if sync:
@@ -263,6 +278,7 @@ def submit_approval_endpoint(
     incident_id: str,
     req: ApprovalRequest,
     db: Session = Depends(get_db),
+    _user: UserRecord = Depends(require_write_access),
 ) -> ApprovalRecordOut:
     _get_incident_or_404(db, incident_id)
     rec = submit_approval(db, incident_id, req)
@@ -281,7 +297,11 @@ def get_approvals_endpoint(incident_id: str, db: Session = Depends(get_db)) -> L
 
 
 @router.get("/incidents/{incident_id}/reports/json", summary="Download structured JSON forensics report")
-def download_json_report(incident_id: str, db: Session = Depends(get_db)) -> Response:
+def download_json_report(
+    incident_id: str,
+    db: Session = Depends(get_db),
+    current_user: UserRecord = Depends(require_auth),
+) -> Response:
     inc = _get_incident_or_404(db, incident_id)
     diag = serialize_diagnosis(db, incident_id)
     if not diag:
@@ -290,7 +310,7 @@ def download_json_report(incident_id: str, db: Session = Depends(get_db)) -> Res
     write_audit_log(
         db,
         incident_id=incident_id,
-        actor="user",
+        actor=current_user.email,
         action="report_downloaded_json",
         resource=f"incidents/{incident_id}/reports/json",
         mode="read_only",
@@ -303,7 +323,11 @@ def download_json_report(incident_id: str, db: Session = Depends(get_db)) -> Res
 
 
 @router.get("/incidents/{incident_id}/reports/pdf", summary="Download formatted PDF forensics report")
-def download_pdf_report(incident_id: str, db: Session = Depends(get_db)) -> Response:
+def download_pdf_report(
+    incident_id: str,
+    db: Session = Depends(get_db),
+    current_user: UserRecord = Depends(require_auth),
+) -> Response:
     inc = _get_incident_or_404(db, incident_id)
     diag = serialize_diagnosis(db, incident_id)
     if not diag:
@@ -312,7 +336,7 @@ def download_pdf_report(incident_id: str, db: Session = Depends(get_db)) -> Resp
     write_audit_log(
         db,
         incident_id=incident_id,
-        actor="user",
+        actor=current_user.email,
         action="report_downloaded_pdf",
         resource=f"incidents/{incident_id}/reports/pdf",
         mode="read_only",
