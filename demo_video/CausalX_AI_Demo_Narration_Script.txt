@@ -1,0 +1,98 @@
+CAUSALX AI — LEVEL 2 HACKATHON DEMO VIDEO NARRATION SCRIPT
+================================================================
+Event     : IIT Madras FedEx SMART Center Hackathon
+Track     : Agentic AI Engineer | Level 2 – Complete Solution
+Project   : CausalX AI – Autonomous Incident Forensics & Root Cause Intelligence
+Tagline   : "Don't Just Detect Failures. Reconstruct the Truth Behind Them."
+GitHub    : https://github.com/Akshaya06-AK/causalx-ai
+Target    : 1920×1080 (16:9), 30 FPS, ~5:45 – 6:30 minutes
+Mode Note : Discloses deterministic_local mode and local scenario evidence.
+Safety    : Never clicks Approve/Reject, never mutates data, uses ONLY read-only demo login.
+
+----------------------------------------------------------------
+SCENE 1 — INTRODUCTION (0:00 – 0:35)
+----------------------------------------------------------------
+Modern enterprise data platforms connect pipelines, APIs, connectors, databases, and cloud infrastructure. When something breaks, jobs can still report success while silently delaying or corrupting critical business data. Today, engineers spend valuable incident time manually jumping across alerts, logs, metrics, configuration diffs, and tickets just to figure out what happened.
+
+Welcome to CausalX AI — Autonomous Incident Forensics and Root Cause Intelligence, built for the IIT Madras FedEx SMART Center Hackathon under the Agentic AI Engineer track, Level 2 Complete Solution. Instead of just summarizing alerts, CausalX AI reconstructs the truth behind failures with verified evidence and stops strictly at a mandatory human approval gate.
+
+----------------------------------------------------------------
+SCENE 2 — LOGIN & COMMAND CENTER (0:35 – 1:25)
+----------------------------------------------------------------
+Let's open the live CausalX AI application running locally. The platform protects all operational routes with real Argon2id password hashing, HttpOnly server-managed sessions, CSRF validation, and role-based access control. There is no public self-registration — accounts are provisioned by an administrator.
+
+For this demonstration, we will sign in using the dedicated, strictly read-only shared demo account: demo at causalx dot ai. Notice that personal admin credentials are never exposed.
+
+After signing in, we land on the Investigation Command Center. Here we see active investigations, completed diagnoses, pending approvals, and live system health. Notice the transparent mode disclosure: the backend is connected in deterministic_local mode, enforcing strict read-only operation and secret redaction across seven local scenario bundles. Below, we have a compact summary of recent evaluation history and quick-launch cards for configurable test environments — pure raw telemetry, with zero hardcoded answers.
+
+----------------------------------------------------------------
+SCENE 3 — INCIDENT DETECTION: INC-086-970D (1:25 – 2:10)
+----------------------------------------------------------------
+Let's examine a real investigated incident in the database: INC-086-970D — an ingestion lag surge on carrier_tracking_connector, generated from the api_rate_limiting scenario.
+
+Here is the problem that fired the alert: event delivery lag surged more than fifteen times above normal baseline, climbing from an average of 1.96 minutes to 31.2 minutes, and peaking at 47 minutes. At the same time, the HTTP 429 rate jumped from 0.1 percent to an average of 28.3 percent — peaking at 34.2 percent — while the connector retry queue piled up to 14,820 pending shipment tracking calls. Notice that even the carrier portal still reported the API online, making manual triage slow and confusing.
+
+----------------------------------------------------------------
+SCENE 4 — SIX-AGENT INVESTIGATION WORKFLOW (2:10 – 3:30)
+----------------------------------------------------------------
+To uncover the root cause, CausalX AI ran a six-agent LangGraph StateGraph orchestrator over a shared structured state. Every step shown on the Live Agent Reasoning page comes from actual backend execution records — not simulated progress.
+
+Agent 1, Signal Intelligence, analyzed baseline versus incident telemetry using z-scores and IQR checks with a numerical stability floor, confirming a genuine anomaly in the api_gateway domain.
+
+Agent 2, the Autonomous Evidence Investigator, dynamically selected read-only adapters — metrics, logs, configuration history, service topology, schema registry, and incident tickets — masking personal emails automatically in EV-010 and honestly recording data_quality as unavailable.
+
+Agent 3, Hypothesis Generation, evaluated seven competing root-cause hypotheses in parallel and checked whether missing sources warranted another investigation sweep using LangGraph's conditional loop.
+
+Agent 4, Causal Reasoning, sorted real timestamps into a chronological timeline, ignored a no-op configuration change where worker concurrency remained 16 to 16, and constructed a NetworkX dependency graph.
+
+Agent 5, Diagnosis Validation, confirmed every cited evidence ID exists and calculated a mathematically calibrated confidence score.
+
+Finally, Agent 6, Remediation Recommendation, prepared an engineer-ready approval package without executing a single change.
+
+----------------------------------------------------------------
+SCENE 5 — ROOT CAUSE DIAGNOSIS (3:30 – 4:35)
+----------------------------------------------------------------
+Now let's open the Incident Forensics Workspace for INC-086-970D.
+
+All ten retrieved artifacts link cleanly to the winning diagnosis: api_rate_limiting. Specifically, an upstream quota change — EV-006 — tightened carrier_api_gateway's partner rate limit from 1,200 down to 300 requests per minute at 04:56 UTC. Six minutes later, HTTP 429 errors appeared in EV-003 with a Retry-After header of 45 seconds. That triggered backoff retries in EV-004, driving the 47-minute ingestion lag and downstream SLA delays on tracking_stream_processor and eta_prediction_service.
+
+In the interactive Causal Dependency Graph, carrier_api_gateway is clearly isolated as the root origin, with failure propagation traced across all three downstream dependencies.
+
+Below, look at the seven competing hypotheses. Ranking lower never means disproven: infra_config_change remains a weak_alternative because it shares EV-006. Meanwhile, auth_permission_failure, sql_transformation_error, and source_data_corruption remain unresolved because their required evidence wasn't available. Only false_positive_alert and schema_incompatibility are rejected — directly contradicted by the anomalous metrics and unchanged schema version v1.9 in EV-009.
+
+Notice the calibrated confidence score is 0.905 — low uncertainty — compared to the winning hypothesis ranking heuristic of 0.96. Hypothesis scores rank alternatives; they are not probabilities. The confidence formula penalizes the missing data_quality source by minus 0.07.
+
+----------------------------------------------------------------
+SCENE 6 — REMEDIATION RECOMMENDATION & APPROVAL PACKAGE (4:35 – 5:35)
+----------------------------------------------------------------
+Next, let's inspect the engineer-ready Remediation Approval Package, APR-INC-086-970D.
+
+CausalX AI proposes four concrete manual steps with assigned owners:
+First, lower the worker concurrency or RPS cap below the 300 rpm API ceiling.
+Second, honor Retry-After headers with exponential backoff and jitter.
+Third, drain the 14,820-call backlog in bounded off-peak batches.
+And fourth, submit a formal quota review if sustained traffic exceeds the tier.
+
+Alongside the steps, engineers get the expected operational impact, explicit risks — including temporary freshness SLA delay and the missing data_quality source — three measurable validation criteria such as confirming HTTP 429 stays below 0.5 percent for 30 consecutive minutes, and a rollback plan including dead-letter buffer mode.
+
+The exact same evidence-backed structure is also downloadable as JSON and ReportLab PDF reports from the Investigation Reports page.
+
+----------------------------------------------------------------
+SCENE 7 — HUMAN APPROVAL & SAFETY GATE (5:35 – 6:20)
+----------------------------------------------------------------
+This brings us to CausalX AI's most important guarantee: the mandatory human approval gate.
+
+Throughout the entire workflow, CausalX AI operates strictly read-only. There is zero shell execution, zero production database writes, and zero automatic remediation. Because we are signed in with the dedicated demo role, the backend itself enforces read-only HTTP 403 protection — write buttons and approval actions are disabled and blocked server-side.
+
+Notice we do not click Approve, Reject, or modify any incident record. Even for an authorized reviewer or admin, recording a decision only writes to the internal audit log — engineers execute approved fixes through their standard change-management pipeline. The AI stops at the gate.
+
+----------------------------------------------------------------
+SCENE 8 — CLOSING (6:20 – 6:50)
+----------------------------------------------------------------
+To be fully transparent about today's Level 2 implementation: the current demo runs in deterministic_local mode against local JSON scenario adapters with no active external LLM API calls. Connecting live enterprise observability tools such as Prometheus, Loki, CloudTrail, Schema Registry, and optional vetted LLM synthesis are planned future integrations behind the exact same adapter interfaces.
+
+CausalX AI transforms incident investigation from manual debugging into evidence-driven autonomous intelligence, while keeping engineers in control.
+
+Don't Just Detect Failures. Reconstruct the Truth Behind Them.
+
+Explore the full code and documentation on GitHub at github dot com slash Akshaya06-AK slash causalx-ai. Thank you for watching.

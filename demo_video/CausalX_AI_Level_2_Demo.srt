@@ -1,0 +1,371 @@
+1
+00:00:00,387 --> 00:00:05,008
+Modern enterprise data platforms connect pipelines APIs connectors databases and cloud
+
+2
+00:00:05,038 --> 00:00:08,422
+infrastructure When something breaks jobs can still report success while silently
+
+3
+00:00:08,452 --> 00:00:12,110
+delaying or corrupting critical business data Today engineers spend valuable incident
+
+4
+00:00:12,140 --> 00:00:16,266
+time manually jumping across alerts logs metrics configuration diffs and tickets just
+
+5
+00:00:16,296 --> 00:00:19,908
+to figure out what happened Welcome to CausalX AI Autonomous Incident Forensics and
+
+6
+00:00:19,938 --> 00:00:23,467
+Root Cause Intelligence built for the IIT Madras FedEx SMART Center Hackathon under
+
+7
+00:00:23,497 --> 00:00:27,274
+the Agentic AI Engineer track Level 2 Complete Solution Instead of just summarizing
+
+8
+00:00:27,304 --> 00:00:31,347
+alerts CausalX AI reconstructs the truth behind failures with verified evidence and
+
+9
+00:00:31,377 --> 00:00:33,909
+stops strictly at a mandatory human approval gate
+
+10
+00:00:34,877 --> 00:00:38,610
+Let's open the live CausalX AI application running locally The platform protects all
+
+11
+00:00:38,640 --> 00:00:42,830
+operational routes with real Argon2id password hashing HttpOnly server-managed
+
+12
+00:00:42,860 --> 00:00:46,683
+sessions CSRF validation and role-based access control There is no public
+
+13
+00:00:46,713 --> 00:00:50,463
+self-registration accounts are provisioned by an administrator For this demonstration
+
+14
+00:00:50,493 --> 00:00:54,398
+we sign in using the dedicated strictly read-only shared demo account demo at causalx
+
+15
+00:00:54,428 --> 00:00:58,646
+dot ai Notice that personal admin credentials are never exposed After signing in we
+
+16
+00:00:58,676 --> 00:01:02,233
+land on the Investigation Command Center Here we see active investigations completed
+
+17
+00:01:02,263 --> 00:01:05,930
+diagnoses pending approvals and live system health Notice the transparent mode
+
+18
+00:01:05,960 --> 00:01:09,911
+disclosure the backend is connected in deterministic_local mode enforcing strict
+
+19
+00:01:09,941 --> 00:01:13,929
+read-only operation and secret redaction across seven local scenario bundles Below we
+
+20
+00:01:13,959 --> 00:01:17,122
+have a compact summary of recent evaluation history and quick-launch cards for
+
+21
+00:01:17,152 --> 00:01:21,224
+configurable test environments pure raw telemetry with zero hardcoded answers
+
+22
+00:01:22,167 --> 00:01:27,374
+Let's examine a real investigated incident in the database INC-086-970D an ingestion
+
+23
+00:01:27,404 --> 00:01:32,862
+lag surge on carrier_tracking_connector generated from the api_rate_limiting scenario
+
+24
+00:01:32,892 --> 00:01:36,256
+Here is the problem that fired the alert event delivery lag surged more than fifteen
+
+25
+00:01:36,286 --> 00:01:41,227
+times above normal baseline climbing from an average of 1.96 minutes to 31.2 minutes
+
+26
+00:01:41,257 --> 00:01:46,456
+and peaking at 47 minutes At the same time the HTTP 429 rate jumped from 0.1 percent
+
+27
+00:01:46,486 --> 00:01:51,299
+to an average of 28.3 percent peaking at 34.2 percent while the connector retry queue
+
+28
+00:01:51,329 --> 00:01:55,656
+piled up to 14,820 pending shipment tracking calls Notice that even the carrier portal
+
+29
+00:01:55,686 --> 00:01:59,813
+still reported the API online making manual triage slow and confusing
+
+30
+00:02:00,767 --> 00:02:04,801
+To uncover the root cause CausalX AI ran a six-agent LangGraph StateGraph orchestrator
+
+31
+00:02:04,831 --> 00:02:08,180
+over a shared structured state Every step shown on the Live Agent Reasoning page comes
+
+32
+00:02:08,210 --> 00:02:12,309
+from actual backend execution records not simulated progress Agent 1 Signal
+
+33
+00:02:12,339 --> 00:02:16,226
+Intelligence analyzed baseline versus incident telemetry using z-scores and IQR checks
+
+34
+00:02:16,256 --> 00:02:20,016
+with a numerical stability floor confirming a genuine anomaly in the api_gateway
+
+35
+00:02:20,046 --> 00:02:24,246
+domain Agent 2 the Autonomous Evidence Investigator dynamically selected read-only
+
+36
+00:02:24,276 --> 00:02:29,145
+adapters metrics logs configuration history service topology schema registry and
+
+37
+00:02:29,175 --> 00:02:33,301
+incident tickets masking personal emails automatically in EV-010 and honestly
+
+38
+00:02:33,331 --> 00:02:38,035
+recording data_quality as unavailable Agent 3 Hypothesis Generation evaluated seven
+
+39
+00:02:38,065 --> 00:02:40,999
+competing root-cause hypotheses in parallel and checked whether missing sources
+
+40
+00:02:41,029 --> 00:02:44,844
+warranted another investigation sweep using LangGraph's conditional loop Agent 4
+
+41
+00:02:44,874 --> 00:02:48,513
+Causal Reasoning sorted real timestamps into a chronological timeline ignored a no-op
+
+42
+00:02:48,543 --> 00:02:52,257
+configuration change where worker concurrency remained 16 to 16 and constructed a
+
+43
+00:02:52,287 --> 00:02:56,890
+NetworkX dependency graph Agent 5 Diagnosis Validation confirmed every cited evidence
+
+44
+00:02:56,920 --> 00:03:01,551
+ID exists and calculated a mathematically calibrated confidence score Finally Agent 6
+
+45
+00:03:01,581 --> 00:03:04,524
+Remediation Recommendation prepared an engineer-ready approval package without
+
+46
+00:03:04,554 --> 00:03:06,177
+executing a single change
+
+47
+00:03:07,127 --> 00:03:12,100
+Now let's open the Incident Forensics Workspace for INC-086-970D All ten retrieved
+
+48
+00:03:12,130 --> 00:03:16,826
+artifacts link cleanly to the winning diagnosis api_rate_limiting Specifically an
+
+49
+00:03:16,856 --> 00:03:22,506
+upstream quota change EV-006 tightened carrier_api_gateway's partner rate limit from
+
+50
+00:03:22,536 --> 00:03:29,893
+1,200 down to 300 requests per minute at 04:56 UTC Six minutes later HTTP 429 errors
+
+51
+00:03:29,923 --> 00:03:34,572
+appeared in EV-003 with a Retry-After header of 45 seconds That triggered backoff
+
+52
+00:03:34,602 --> 00:03:39,481
+retries in EV-004 driving the 47-minute ingestion lag and downstream SLA delays on
+
+53
+00:03:39,511 --> 00:03:44,473
+tracking_stream_processor and eta_prediction_service In the interactive Causal
+
+54
+00:03:44,503 --> 00:03:49,061
+Dependency Graph carrier_api_gateway is clearly isolated as the root origin with
+
+55
+00:03:49,091 --> 00:03:52,897
+failure propagation traced across all three downstream dependencies Below look at the
+
+56
+00:03:52,927 --> 00:03:57,714
+seven competing hypotheses Ranking lower never means disproven infra_config_change
+
+57
+00:03:57,744 --> 00:04:03,706
+remains a weak_alternative because it shares EV-006 Meanwhile auth_permission_failure
+
+58
+00:04:03,736 --> 00:04:08,523
+sql_transformation_error and source_data_corruption remain unresolved because their
+
+59
+00:04:08,553 --> 00:04:12,212
+required evidence wasn't available Only false_positive_alert and
+
+60
+00:04:12,242 --> 00:04:16,461
+schema_incompatibility are rejected directly contradicted by the anomalous metrics and
+
+61
+00:04:16,491 --> 00:04:21,755
+unchanged schema version v1.9 in EV-009 Notice the calibrated confidence score is
+
+62
+00:04:21,785 --> 00:04:27,564
+0.905 low uncertainty compared to the winning hypothesis ranking heuristic of 0.96
+
+63
+00:04:27,594 --> 00:04:31,445
+Hypothesis scores rank alternatives they are not probabilities The confidence formula
+
+64
+00:04:31,475 --> 00:04:35,576
+penalizes the missing data_quality source by minus 0.07
+
+65
+00:04:36,527 --> 00:04:42,600
+Next let's inspect the engineer-ready Remediation Approval Package APR-INC-086-970D
+
+66
+00:04:42,630 --> 00:04:46,995
+CausalX AI proposes four concrete manual steps with assigned owners First lower the
+
+67
+00:04:47,025 --> 00:04:52,472
+worker concurrency or RPS cap below the 300 rpm API ceiling Second honor Retry-After
+
+68
+00:04:52,502 --> 00:04:57,233
+headers with exponential backoff and jitter Third drain the 14,820-call backlog in
+
+69
+00:04:57,263 --> 00:05:01,150
+bounded off-peak batches And fourth submit a formal quota review if sustained traffic
+
+70
+00:05:01,180 --> 00:05:05,040
+exceeds the tier Alongside the steps engineers get the expected operational impact
+
+71
+00:05:05,070 --> 00:05:09,233
+explicit risks including temporary freshness SLA delay and the missing data_quality
+
+72
+00:05:09,263 --> 00:05:14,655
+source three measurable validation criteria such as confirming HTTP 429 stays below
+
+73
+00:05:14,685 --> 00:05:18,663
+0.5 percent for 30 consecutive minutes and a rollback plan including dead-letter
+
+74
+00:05:18,693 --> 00:05:22,636
+buffer mode The exact same evidence-backed structure is also downloadable as JSON and
+
+75
+00:05:22,666 --> 00:05:25,922
+ReportLab PDF reports from the Investigation Reports page
+
+76
+00:05:26,877 --> 00:05:30,626
+This brings us to CausalX AI's most important guarantee the mandatory human approval
+
+77
+00:05:30,656 --> 00:05:34,894
+gate Throughout the entire workflow CausalX AI operates strictly read-only There is
+
+78
+00:05:34,924 --> 00:05:39,170
+zero shell execution zero production database writes and zero automatic remediation
+
+79
+00:05:39,200 --> 00:05:42,234
+Because we are signed in with the dedicated demo role the backend itself enforces
+
+80
+00:05:42,264 --> 00:05:46,592
+read-only HTTP 403 protection write buttons and approval actions are disabled and
+
+81
+00:05:46,622 --> 00:05:50,665
+blocked server-side Notice we do not click Approve Reject or modify any incident
+
+82
+00:05:50,695 --> 00:05:54,490
+record Even for an authorized reviewer or admin recording a decision only writes to
+
+83
+00:05:54,520 --> 00:05:57,581
+the internal audit log engineers execute approved fixes through their standard
+
+84
+00:05:57,611 --> 00:06:00,556
+change-management pipeline The AI stops at the gate
+
+85
+00:06:01,507 --> 00:06:04,981
+To be fully transparent about today's Level 2 implementation the current demo runs in
+
+86
+00:06:05,011 --> 00:06:09,081
+deterministic_local mode against local JSON scenario adapters with no active external
+
+87
+00:06:09,111 --> 00:06:13,972
+LLM API calls Connecting live enterprise observability tools such as Prometheus Loki
+
+88
+00:06:14,002 --> 00:06:17,889
+CloudTrail Schema Registry and optional vetted LLM synthesis are planned future
+
+89
+00:06:17,919 --> 00:06:22,228
+integrations behind the exact same adapter interfaces CausalX AI transforms incident
+
+90
+00:06:22,258 --> 00:06:25,731
+investigation from manual debugging into evidence-driven autonomous intelligence while
+
+91
+00:06:25,761 --> 00:06:29,511
+keeping engineers in control Don't Just Detect Failures Reconstruct the Truth Behind
+
+92
+00:06:29,541 --> 00:06:33,290
+Them Explore the full code and documentation on GitHub at github dot com slash
+
+93
+00:06:33,320 --> 00:06:37,282
+Akshaya06-AK slash causalx-ai Thank you for watching

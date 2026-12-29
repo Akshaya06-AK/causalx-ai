@@ -1,0 +1,70 @@
+CAUSALX AI — LEVEL 2 HACKATHON DEMO VIDEO SCENE PLAN
+====================================================
+Resolution  : 1920 x 1080 (16:9)
+Frame Rate  : 30 FPS
+Target Len  : ~6:30 – 6:50 (exact length locked to neural English voiceover audio)
+Output File : C:\Users\aksha\.gemini\antigravity\scratch\causalx-ai\demo_video\CausalX_AI_Level_2_Demo.mp4
+Source App  : Live FastAPI (http://127.0.0.1:8000) + React/Vite (http://localhost:5173)
+Login Used  : Dedicated read-only demo account (demo@causalx.ai) — NO personal admin credentials shown
+Case Study  : INC-086-970D ("Ingestion lag surge on carrier_tracking_connector", api_rate_limiting)
+
+Scene Breakdown
+---------------
+Scene 1 — Introduction
+  Visual  : Clean light-editorial title card (CausalX AI, IIT Madras FedEx SMART Center Hackathon,
+            Agentic AI Engineer | Level 2 – Complete Solution, tagline, GitHub URL) + concise
+            problem-to-solution visual diagram card.
+  Audio   : Intro voiceover + burned-in clean subtitle bar.
+
+Scene 2 — Login & Command Center
+  Visual  : Live Chrome recording of /login → click "Login with Demo Account" → lands on
+            Command Center (/). Slowly scrolls to show KPIs, System Health (deterministic_local,
+            strict read-only, PII redaction), compact Evaluation History, and 7 scenarios.
+  Safety  : Only shared demo role used; personal admin email/password NEVER shown.
+
+Scene 3 — Incident Detection (INC-086-970D)
+  Visual  : Live Chrome recording of /history → search "INC-086-970D" → click "View Details"
+            to open /forensics?id=INC-086-970D. Highlights root-cause banner and scrolls to
+            Statistical Anomaly Detection Plotly chart (http_429_rate_pct 0.1%->28.3%,
+            ingestion_lag_min 1.96m->31.2m, 47m peak).
+
+Scene 4 — Six-Agent Investigation Workflow
+  Visual  : Live Chrome recording of /live?id=INC-086-970D. Shows 6/6 agent progress bar,
+            scrolls cleanly through the actual LangGraph execution reasoning trace (Agents 1–6),
+            read-only tool call history, PII redaction shield (EV-010: 1 redaction), and
+            missing data_quality notice.
+
+Scene 5 — Root Cause Diagnosis
+  Visual  : Live Chrome recording of /forensics?id=INC-086-970D showing:
+            1) Causal Dependency Graph (carrier_api_gateway ORIGIN -> 3 downstream nodes)
+            2) Evidence Provenance Graph tab
+            3) Confidence Breakdown Plotly chart (score 0.96 vs calibrated 0.905)
+            4) Competing Hypotheses table (supported, weak_alternative, unresolved, rejected)
+            5) Reconstructed Timeline (highlighting [NO-OP] EV-007 excluded & EV-006 trigger)
+            6) Retrieved Evidence Ledger
+
+Scene 6 — Remediation Recommendation & Approval Package
+  Visual  : Live Chrome recording of /approvals?id=INC-086-970D showing package
+            APR-INC-086-970D, 4 manual proposed steps + owners, Expected Impact, Risk Analysis,
+            Validation Steps, and Rollback Plan. Brief look at /reports showing JSON/PDF export
+            buttons (no state-modifying actions taken).
+
+Scene 7 — Human Approval & Safety Gate
+  Visual  : Live Chrome view on /approvals?id=INC-086-970D focused on the "Record Human Decision"
+            panel showing the read-only demo banner and disabled Approve / Request Further /
+            Reject buttons, paired with an editorial Safety Boundary summary overlay card.
+  Safety  : NEVER clicks Approve, Reject, or executes any remediation. Zero DB mutations.
+
+Scene 8 — Closing
+  Visual  : Clean light-editorial closing card with transparency note (deterministic_local,
+            local scenarios, future live enterprise integrations), key summary quote,
+            tagline, and GitHub link https://github.com/Akshaya06-AK/causalx-ai.
+
+Technical Transparency Checklist
+--------------------------------
+[x] Explicitly discloses deterministic_local mode (no active external LLM calls)
+[x] Explicitly distinguishes local JSON evidence adapters from future live connectors
+[x] Uses real backend data from INC-086-970D (zero fabricated metrics/traces)
+[x] Uses real Chrome browser captures at 1920x1080
+[x] Uses read-only demo account only; zero personal admin credentials or secrets exposed
+[x] Does NOT click Approve/Reject or mutate any incident record
